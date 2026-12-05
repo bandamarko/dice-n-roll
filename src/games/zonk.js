@@ -16,6 +16,7 @@ function canEnter(sheet, player, entry) {
   if (entry.type !== "plus" && entry.type !== "bank") return false;
   if (!Number.isInteger(entry.points) || entry.points <= 0) return false;
   if (entry.points % POINT_STEP !== 0) return false;
+  if (entry.type === "plus" && entry.points < ENTRY_THRESHOLD) return false; // + means all dice scored: at least 300
   if (!sheet.turn.plusUsed) return entry.points >= ENTRY_THRESHOLD;
   return true;
 }

@@ -164,8 +164,12 @@ export function showSetup(root, { gameId }) {
 
   screen.append(header, rules, players);
 
-  // Game options (only Zonk has any for now)
-  if (gameId === "zonk") screen.append(zonkOptions(options));
+  let optionsProblem = () => null; // a game's options can stop Start with a message
+  if (gameId === "zonk") {
+    const zonk = zonkOptions(options);
+    screen.append(zonk.card);
+    optionsProblem = zonk.problem;
+  }
 
   const footer = el("div", "setup-footer");
   const start = button("button-primary setup-start", { text: "Start game" });
@@ -176,6 +180,15 @@ export function showSetup(root, { gameId }) {
         title: `${game.name} needs ${range} players`,
         message: names.length === 0 ? "Add the players' names first." : `You have ${names.length}. Add ${game.minPlayers - names.length} more to start.`,
         actions: [{ label: "OK", kind: "primary", onClick: () => input.focus() }],
+      });
+      return;
+    }
+    const problem = optionsProblem();
+    if (problem) {
+      showDialog(root, {
+        title: problem.title,
+        message: problem.message,
+        actions: [{ label: "OK", kind: "primary", onClick: problem.fix }],
       });
       return;
     }
@@ -212,7 +225,7 @@ function zonkOptions(options) {
   custom.inputMode = "numeric";
   custom.min = "1000";
   custom.max = "100000";
-  custom.step = "50";
+  custom.step = "500";
   custom.placeholder = "e.g. 7500";
   custom.setAttribute("aria-label", "Custom target score");
 
@@ -241,24 +254,31 @@ function zonkOptions(options) {
     }
   }
 
-  // Zonk scores go in steps of 50, so the target does too; out of range is ignored
+  // A custom target is a multiple of 500 from 1,000 to 100,000. Nothing is rounded:
+  // a wrong number is caught on Start (see problem below), so what you see is what you play.
   const customTarget = (text) => {
-    const value = Math.round(Number(text) / 50) * 50;
-    return value >= 1000 && value <= 100000 ? value : null;
+    const value = Number(text);
+    return Number.isInteger(value) && value % 500 === 0 && value >= 1000 && value <= 100000 ? value : null;
   };
   custom.addEventListener("input", () => {
     const value = customTarget(custom.value);
     if (value !== null) options.target = value;
   });
-  // Leaving the field shows the target that will be used (rounded, or the last valid one)
-  custom.addEventListener("change", () => {
-    custom.value = String(options.target);
-  });
+
+  // Start asks this before starting: null = fine, otherwise what to tell the player
+  const problem = () => {
+    if (custom.hidden || customTarget(custom.value) !== null) return null;
+    return {
+      title: "Check the target score",
+      message: "A custom target must be a multiple of 500, from 1,000 to 100,000 (e.g. 6,500).",
+      fix: () => custom.focus(),
+    };
+  };
 
   custom.hidden = !isCustom();
   if (isCustom()) custom.value = String(options.target);
   chips.append(...buttons.map((b) => b.chip));
   card.append(chips, custom);
   refresh();
-  return card;
+  return { card, problem };
 }

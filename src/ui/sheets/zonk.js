@@ -97,6 +97,7 @@ export function renderZonk(container, { state, game, play, signal }) {
     if (!typed) hint.textContent = sheet.turn.plusUsed ? "Type your next throw" : `Type your throw (first one needs ${game.entryThreshold}+)`;
     else if (points % game.pointStep !== 0) hint.textContent = `Scores go in steps of ${game.pointStep}`;
     else if (!sheet.turn.plusUsed && points < game.entryThreshold) hint.textContent = `The first throw needs ${game.entryThreshold}+`;
+    else if (points < game.entryThreshold) hint.textContent = `+ needs ${game.entryThreshold}+ (all dice scored); Bank takes any amount`;
     else hint.textContent = "";
   }
 
